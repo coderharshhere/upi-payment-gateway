@@ -1,71 +1,54 @@
-// app.js – Handles UI interactions and initiates payment via backend
 $(document).ready(function () {
-  const amount = 100; // ₹100 (example)
-  const defaultUpi = "test@upi";
-  const BACKEND_URL = "https://backend-taupe-rho-703wiu28eh.vercel.app";
+  // Hardcoded UPI ID exactly as requested by user
+  const merchantVpa = "8435273042@ptyes"; 
 
-  // Show/hide sections based on selected method
+  // Toggle payment sections
   $('input[name="method"]').on('change', function () {
     $('.payment-section').hide();
     const method = $(this).val();
     if (method === 'upi') {
       $('#upi-section').show();
     } else {
-      $('#status').text('Card/NetBanking flow not implemented in static demo').addClass('error');
+      $('#status').text('Card/NetBanking are not available for direct UPI payments.').addClass('error');
     }
   });
 
-  // Pay button – calls backend API to initiate payment
-  $('#pay-btn').on('click', async function () {
-    const method = $('input[name="method"]:checked').val();
-    if (method !== 'upi') {
-      $('#status').removeClass('success').addClass('error').text('Only UPI demo works in static version');
+  // Generate link and QR code
+  $('#gen-btn').on('click', function (e) {
+    e.preventDefault();
+    const name = $('#cust-name').val().trim();
+    const amount = $('#pay-amount').val().trim();
+
+    if (!name) {
+      $('#status').removeClass('success').addClass('error').text('Please enter your name.');
+      return;
+    }
+    if (!amount || amount <= 0) {
+      $('#status').removeClass('success').addClass('error').text('Please enter a valid amount.');
       return;
     }
 
-    const upiId = $('#upi-id').val() || defaultUpi;
-    $('#status').removeClass('error success').text('Initiating payment...').css('color', 'white');
+    $('#status').removeClass('error success').text('');
+    
+    // Generate standard UPI Intent URL
+    const upiUrl = `upi://pay?pa=${merchantVpa}&pn=${encodeURIComponent(name)}&am=${amount}&cu=INR&tn=Payment from ${encodeURIComponent(name)}`;
+    
+    // Create QR
+    $('#qr-container').empty().show();
+    new QRCode(document.getElementById('qr-container'), {
+      text: upiUrl,
+      width: 160,
+      height: 160,
+      colorDark: '#000',
+      colorLight: '#fff',
+    });
 
-    try {
-      const resp = await fetch(`${BACKEND_URL}/api/payments/initiate`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ amount, upiId, description: "Demo payment" })
-      });
-      const data = await resp.json();
-
-      // Show QR returned from backend
-      $('#qr-container').empty();
-      new QRCode(document.getElementById('qr-container'), {
-        text: data.paymentUrl,
-        width: 180,
-        height: 180,
-        colorDark: '#000',
-        colorLight: '#fff',
-      });
-
-      $('#status').text('Payment initiated. Scan QR or approve request on your UPI app. Waiting for status...');
-
-      // Start polling status every 5 seconds
-      const poll = setInterval(async () => {
-        try {
-          const statusResp = await fetch(`${BACKEND_URL}/api/payments/status/${data.txnId}`);
-          const statusData = await statusResp.json();
-          if (statusData.status === "SUCCESS") {
-            clearInterval(poll);
-            $('#status').addClass('success').removeClass('error').text('Payment SUCCESS! Ref: ' + statusData.paymentId);
-          } else if (statusData.status === "FAILED") {
-            clearInterval(poll);
-            $('#status').addClass('error').removeClass('success').text('Payment FAILED');
-          }
-        } catch (err) {
-          console.error("Polling error", err);
-        }
-      }, 5000);
-      
-    } catch (e) {
-      console.error(e);
-      $('#status').addClass('error').removeClass('success').text('Error invoking backend API');
-    }
+    // Update buttons
+    $('#gen-btn').hide();
+    $('#pay-link').attr('href', upiUrl).show();
+    $('#pay-btn').text(`Pay ₹${amount} via UPI App`).css('width', '100%');
+    
+    // Inform user
+    $('#status').text('Scan QR from any UPI App or click the button below to pay directly on Mobile.').css('color', 'var(--text-color)');
   });
 });
