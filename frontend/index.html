@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Premium UPI Payment Gateway</title>
+  <link rel="preconnect" href="https://fonts.gstatic.com" />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="container">
+    <h1 class="title">Pay Securely</h1>
+    <div class="method-selector">
+      <label><input type="radio" name="method" value="upi" checked /> UPI</label>
+      <label><input type="radio" name="method" value="card" /> Card</label>
+      <label><input type="radio" name="method" value="netbanking" /> Net‑Banking</label>
+    </div>
+    <div id="upi-section" class="payment-section">
+      <input type="text" id="upi-id" placeholder="Enter UPI ID (e.g., you@bank)" />
+      <div id="qr-container" class="qr"></div>
+    </div>
+    <button id="pay-btn" class="pay-btn">Pay ₹100</button>
+    <div id="status" class="status"></div>
+  </div>
+  <script src="https://code.jquery.com/jquery-3.6.0.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
